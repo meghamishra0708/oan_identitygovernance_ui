@@ -22,6 +22,8 @@ export const ENDPOINTS = {
     create: "/applications/create",
     /** POST */
     disable: (realm: string, clientId: string) => `${app(realm, clientId)}/disable`,
+    /** POST */
+    enable: (realm: string, clientId: string) => `${app(realm, clientId)}/enable`,
     roles: {
       /** GET: live from Keycloak. */
       list: (realm: string, clientId: string) => `${app(realm, clientId)}/roles/list`,

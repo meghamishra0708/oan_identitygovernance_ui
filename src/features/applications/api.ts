@@ -49,6 +49,11 @@ export async function disableApplication(realm: string, clientId: string): Promi
   await rbacPost(ENDPOINTS.applications.disable(realm, clientId));
 }
 
+/** POST /applications/{realm}/{client_id}/enable */
+export async function enableApplication(realm: string, clientId: string): Promise<void> {
+  await rbacPost(ENDPOINTS.applications.enable(realm, clientId));
+}
+
 /** The file Export writes; Import reads it back with applicationFromFile. */
 export function applicationToFile(a: Application) {
   return { client_id: a.clientId, description: a.description ?? "", admin_api_url: a.adminApiUrl ?? "", kind: a.kind };

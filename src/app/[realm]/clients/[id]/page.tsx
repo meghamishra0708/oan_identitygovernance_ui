@@ -5,7 +5,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useAlert } from "@/components/alerts";
 import { ChevronDown } from "@/components/icons";
 import { Breadcrumb, Button, Card, ConfirmDialog, Menu, PageHeader, Pill, Toggle, tabClass } from "@/components/ui";
-import { type Application, applicationToFile, disableApplication, getApplication } from "@/features/applications";
+import { type Application, applicationToFile, disableApplication, enableApplication, getApplication } from "@/features/applications";
 import { ApplicationSettings } from "@/features/applications/components/ApplicationSettings";
 import { ClientPermissions } from "@/features/roles/components/ClientPermissions";
 import { ClientRoles } from "@/features/roles/components/ClientRoles";
@@ -33,6 +33,7 @@ function ClientDetails() {
   const [reload, setReload] = useState(0);
   const [notFound, setNotFound] = useState("");
   const [confirmDisable, setConfirmDisable] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -46,12 +47,28 @@ function ClientDetails() {
 
   async function disable() {
     setConfirmDisable(false);
+    setBusy(true);
     try {
       await disableApplication(realm, clientId);
       alert("success", `${clientId} has been disabled`);
       setReload((r) => r + 1);
     } catch (e) {
       alert("error", `Could not disable application: ${(e as Error).message}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function enable() {
+    setBusy(true);
+    try {
+      await enableApplication(realm, clientId);
+      alert("success", `${clientId} has been enabled`);
+      setReload((r) => r + 1);
+    } catch (e) {
+      alert("error", `Could not enable application: ${(e as Error).message}`);
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -78,22 +95,21 @@ function ClientDetails() {
         breadcrumb={<Breadcrumb items={[{ label: "Clients", href: base }, { label: "Client details" }]} />}
         actions={
           <>
-            <div
-              className="flex h-10 items-center rounded-lg border border-zinc-200 px-3"
-              title={app.enabled ? undefined : "Re-enabling is not available through the RBAC service"}
-            >
+            <div className="flex h-10 items-center rounded-lg border border-zinc-200 px-3">
               <Toggle
                 checked={app.enabled}
-                disabled={!app.enabled}
+                disabled={busy}
                 onLabel="Enabled"
                 offLabel="Disabled"
-                onChange={(v) => !v && setConfirmDisable(true)}
+                onChange={(v) => (v ? enable() : setConfirmDisable(true))}
               />
             </div>
             <Menu
               items={[
                 { label: "Export", onClick: exportApplication },
-                ...(app.enabled ? [{ label: "Disable", onClick: () => setConfirmDisable(true), danger: true, separatorBefore: true }] : []),
+                app.enabled
+                  ? { label: "Disable", onClick: () => setConfirmDisable(true), danger: true, separatorBefore: true }
+                  : { label: "Enable", onClick: enable, separatorBefore: true },
               ]}
               trigger={(open) => (
                 <Button variant="brandOutline">
@@ -134,7 +150,7 @@ function ClientDetails() {
       {confirmDisable && (
         <ConfirmDialog
           title={`Disable ${app.clientId}?`}
-          message="A disabled application can no longer be used to sign in. Re-enabling is not available from this console."
+          message="A disabled application can no longer be used to sign in. You can enable it again at any time."
           confirmLabel="Disable"
           onConfirm={disable}
           onCancel={() => setConfirmDisable(false)}

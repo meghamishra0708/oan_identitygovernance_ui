@@ -25,6 +25,7 @@ import {
   applicationToFile,
   createApplication,
   disableApplication,
+  enableApplication,
   listApplications,
 } from "@/features/applications";
 import { downloadJson } from "@/lib/download";
@@ -90,6 +91,16 @@ export default function ClientsPage() {
       alert("error", `Could not disable application: ${(e as Error).message}`);
     } finally {
       setToDisable(null);
+    }
+  }
+
+  async function enable(a: Application) {
+    try {
+      await enableApplication(realm, a.clientId);
+      alert("success", `${a.clientId} has been enabled`);
+      load();
+    } catch (e) {
+      alert("error", `Could not enable application: ${(e as Error).message}`);
     }
   }
 
@@ -226,7 +237,7 @@ export default function ClientsPage() {
                       <KebabMenu
                         items={[
                           { label: "Export", onClick: () => exportApplication(a) },
-                          ...(a.enabled ? [{ label: "Disable", onClick: () => setToDisable(a), danger: true }] : []),
+                          a.enabled ? { label: "Disable", onClick: () => setToDisable(a), danger: true } : { label: "Enable", onClick: () => enable(a) },
                         ]}
                       />
                     </td>
@@ -251,7 +262,7 @@ export default function ClientsPage() {
       {toDisable && (
         <ConfirmDialog
           title={`Disable ${toDisable.clientId}?`}
-          message="A disabled application can no longer be used to sign in. Re-enabling is not available from this console."
+          message="A disabled application can no longer be used to sign in. You can enable it again at any time."
           confirmLabel="Disable"
           onConfirm={confirmDisable}
           onCancel={() => setToDisable(null)}
